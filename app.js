@@ -4,6 +4,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const money = n => n.toLocaleString("en-US") + " ج.م";
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const KEY = "zilal_state_v1";
   let state = { cart: [], wish: [], orders: [], coupon: null, cat: "الكل", sort: "default" };
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
@@ -140,17 +141,19 @@
 
   /* checkout */
   let gov = "القاهرة", payMethod = "كاش عند الاستلام";
+  let coDraft = null;
   function openCheckout() {
     if (!state.cart.length) { toast("السلة فاضية"); return; }
-    gov = "القاهرة";
+    gov = (coDraft && coDraft.gov) || "القاهرة";
+    payMethod = (coDraft && coDraft.pay) || "كاش عند الاستلام";
     $("#checkoutBody").innerHTML = `<div class="checkout-body"><h2>بيانات الأوردر</h2><p class="muted">اكتب بياناتك وهنفتح واتساب برسالة الأوردر.</p>
       <form id="checkoutForm" novalidate><div class="checkout-grid">
-        <div class="field"><label for="cName">الاسم بالكامل *</label><input id="cName" autocomplete="name" placeholder="مثال: كريم أحمد"><span class="err" id="eName"></span></div>
-        <div class="field"><label for="cPhone">رقم الموبايل *</label><input id="cPhone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"><span class="err" id="ePhone"></span></div>
-        <div class="field"><label for="cGov">المحافظة *</label><select id="cGov">${Object.keys(GOVS).map(g => `<option>${g}</option>`).join("")}</select></div>
-        <div class="field"><label for="cAddr">العنوان بالتفصيل *</label><input id="cAddr" autocomplete="street-address" placeholder="الشارع، العمارة، الدور، الشقة"><span class="err" id="eAddr"></span></div>
-        <div class="field"><label>طريقة الدفع</label><div class="pay-options" id="payOptions"><label class="pay-opt active"><input type="radio" name="pay" value="كاش عند الاستلام" checked> كاش عند الاستلام</label><label class="pay-opt"><input type="radio" name="pay" value="تحويل إنستاباي"> إنستاباي / فودافون كاش</label></div></div>
-        <div class="field"><label for="cNote">ملاحظات (اختياري)</label><textarea id="cNote" placeholder="وقت التوصيل، تغليف هدية..."></textarea></div>
+        <div class="field"><label for="cName">الاسم بالكامل *</label><input id="cName" autocomplete="name" placeholder="مثال: كريم أحمد" value="${coDraft ? esc(coDraft.name) : ""}"><span class="err" id="eName"></span></div>
+        <div class="field"><label for="cPhone">رقم الموبايل *</label><input id="cPhone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" value="${coDraft ? esc(coDraft.phone) : ""}"><span class="err" id="ePhone"></span></div>
+        <div class="field"><label for="cGov">المحافظة *</label><select id="cGov">${Object.keys(GOVS).map(g => `<option${gov === g ? " selected" : ""}>${g}</option>`).join("")}</select></div>
+        <div class="field"><label for="cAddr">العنوان بالتفصيل *</label><input id="cAddr" autocomplete="street-address" placeholder="الشارع، العمارة، الدور، الشقة" value="${coDraft ? esc(coDraft.addr) : ""}"><span class="err" id="eAddr"></span></div>
+        <div class="field"><label>طريقة الدفع</label><div class="pay-options" id="payOptions"><label class="pay-opt${payMethod === "كاش عند الاستلام" ? " active" : ""}"><input type="radio" name="pay" value="كاش عند الاستلام"${payMethod === "كاش عند الاستلام" ? " checked" : ""}> كاش عند الاستلام</label><label class="pay-opt${payMethod === "تحويل إنستاباي" ? " active" : ""}"><input type="radio" name="pay" value="تحويل إنستاباي"${payMethod === "تحويل إنستاباي" ? " checked" : ""}> إنستاباي / فودافون كاش</label></div></div>
+        <div class="field"><label for="cNote">ملاحظات (اختياري)</label><textarea id="cNote" placeholder="وقت التوصيل، تغليف هدية...">${coDraft ? esc(coDraft.note) : ""}</textarea></div>
       </div><div class="order-recap" id="recap"></div>
       <button type="submit" class="btn btn-wa block">تأكيد الأوردر على واتساب</button><p class="fineprint" style="margin-top:10px">موقع عرض تجريبي: الرسالة بتتفتح على واتساب بس.</p></form></div>`;
     const recap = () => { $("#recap").innerHTML = `<h4>ملخص الأوردر</h4>${state.cart.map(it => { const p = byId(it.id); return `<div class="recap-line"><span>${p.name} · ${it.color} · ${it.size} × ${it.qty}</span><b>${money(p.price * it.qty)}</b></div>`; }).join("")}<div class="recap-line"><span>المجموع الفرعي</span><b>${money(subtotal())}</b></div>${discount() ? `<div class="recap-line"><span>خصم (${state.coupon})</span><b>− ${money(discount())}</b></div>` : ""}<div class="recap-line"><span>الشحن (${gov})</span><b>${shipping(gov) ? money(shipping(gov)) : "مجاني"}</b></div><div class="recap-line t"><span>الإجمالي</span><b>${money(grand(gov))}</b></div>`; };
@@ -165,15 +168,24 @@
       if (!/^01[0125][0-9]{8}$/.test(phone)) { $("#ePhone").textContent = "رقم مصري غير صحيح (01xxxxxxxxx)"; ok = false; }
       if (addr.length < 8) { $("#eAddr").textContent = "اكتب العنوان بالتفصيل"; ok = false; }
       if (!ok) return;
-      const no = "ZIL-" + String(Date.now()).slice(-6);
-      const lines = state.cart.map((it, i) => { const p = byId(it.id); return `${i + 1}) ${p.name} - ${it.color} - ${it.size} - عدد ${it.qty} - ${money(p.price * it.qty)}`; });
-      const msg = ["طلب جديد من موقع ظلال ZILAL (عرض تجريبي)", "رقم الطلب: " + no, "-----", ...lines, "-----", "المجموع الفرعي: " + money(subtotal()), discount() ? "الخصم (" + state.coupon + "): − " + money(discount()) : null, "الشحن (" + gov + "): " + (shipping(gov) ? money(shipping(gov)) : "مجاني"), "الإجمالي: " + money(grand(gov)), "-----", "الاسم: " + name, "الموبايل: " + phone, "المحافظة: " + gov, "العنوان: " + addr, "الدفع: " + payMethod, note ? "ملاحظات: " + note : null].filter(Boolean).join("\n");
-      state.orders.unshift({ no, ts: Date.now(), gov, items: state.cart.map(it => ({ id: it.id, qty: it.qty })), total: grand(gov) });
-      state.cart = []; state.coupon = null; save(); syncCounters(); renderCart();
-      const url = "https://wa.me/" + SHOP.whatsapp + "?text=" + encodeURIComponent(msg);
-      window.open(url, "_blank", "noopener");
-      $("#checkoutBody").innerHTML = `<div class="success"><div class="tick">✓</div><h2>الأوردر جاهز يا ${name.split(" ")[0]}</h2><p style="color:var(--mut)">فتحنا واتساب برسالة الأوردر. دوس <b>إرسال</b> وهنأكد معاك.</p><div class="order-no">${no}</div><a class="btn btn-wa" href="${url}" target="_blank" rel="noopener">افتح واتساب تاني</a><button class="btn btn-outline" id="okClose">أكمل التسوق</button></div>`;
-      $("#okClose").onclick = closeAll;
+      coDraft = { name, phone, addr, note, gov, pay: payMethod };
+      $("#checkoutBody").innerHTML = `<div class="checkout-body"><h2>راجع الأوردر قبل الإرسال</h2><p class="muted">اتأكد من بياناتك والمنتجات وأسعارها — بعد التأكيد هيتفتح واتساب بنفس التفاصيل.</p>
+        <div class="order-recap"><h4>بيانات التوصيل والتواصل</h4><div class="recap-line"><span>الاسم</span><b>${esc(name)}</b></div><div class="recap-line"><span>رقم التواصل</span><b dir="ltr">${esc(phone)}</b></div><div class="recap-line"><span>المحافظة</span><b>${esc(gov)}</b></div><div class="recap-line"><span>العنوان</span><b>${esc(addr)}</b></div><div class="recap-line"><span>طريقة الدفع</span><b>${esc(payMethod)}</b></div>${note ? `<div class="recap-line"><span>ملاحظات</span><b>${esc(note)}</b></div>` : ""}</div>
+        <div class="order-recap"><h4>المنتجات المطلوبة</h4>${state.cart.map(it => { const p = byId(it.id); return `<div class="recap-line"><span>${p.name} · ${it.color} · ${it.size} × ${it.qty}</span><b>${money(p.price * it.qty)}</b></div>`; }).join("")}<div class="recap-line"><span>المجموع الفرعي</span><b>${money(subtotal())}</b></div>${discount() ? `<div class="recap-line"><span>خصم (${esc(state.coupon)})</span><b>− ${money(discount())}</b></div>` : ""}<div class="recap-line"><span>الشحن (${esc(gov)})</span><b>${shipping(gov) ? money(shipping(gov)) : "مجاني"}</b></div><div class="recap-line t"><span>الإجمالي</span><b>${money(grand(gov))}</b></div></div>
+        <button class="btn btn-wa block" id="cfConfirm">تأكيد الطلب وإرساله على واتساب</button>
+        <button class="btn btn-outline block" id="cfBack" style="margin-top:10px">رجوع لتعديل البيانات</button></div>`;
+      $("#cfBack").onclick = () => openCheckout();
+      $("#cfConfirm").onclick = () => {
+        const no = "ZIL-" + String(Date.now()).slice(-6);
+        const lines = state.cart.map((it, i) => { const p = byId(it.id); return `${i + 1}) ${p.name} - ${it.color} - ${it.size} - عدد ${it.qty} - ${money(p.price * it.qty)}`; });
+        const msg = ["طلب جديد من موقع ظلال ZILAL (عرض تجريبي)", "رقم الطلب: " + no, "-----", ...lines, "-----", "المجموع الفرعي: " + money(subtotal()), discount() ? "الخصم (" + state.coupon + "): − " + money(discount()) : null, "الشحن (" + gov + "): " + (shipping(gov) ? money(shipping(gov)) : "مجاني"), "الإجمالي: " + money(grand(gov)), "-----", "الاسم: " + name, "الموبايل: " + phone, "المحافظة: " + gov, "العنوان: " + addr, "الدفع: " + payMethod, note ? "ملاحظات: " + note : null].filter(Boolean).join("\n");
+        state.orders.unshift({ no, ts: Date.now(), gov, items: state.cart.map(it => ({ id: it.id, qty: it.qty })), total: grand(gov) });
+        state.cart = []; state.coupon = null; save(); syncCounters(); renderCart(); coDraft = null;
+        const url = "https://wa.me/" + SHOP.whatsapp + "?text=" + encodeURIComponent(msg);
+        window.open(url, "_blank", "noopener");
+        $("#checkoutBody").innerHTML = `<div class="success"><div class="tick">✓</div><h2>الأوردر جاهز يا ${name.split(" ")[0]}</h2><p style="color:var(--mut)">فتحنا واتساب برسالة الأوردر. دوس <b>إرسال</b> وهنأكد معاك.</p><div class="order-no">${no}</div><a class="btn btn-wa" href="${url}" target="_blank" rel="noopener">افتح واتساب تاني</a><button class="btn btn-outline" id="okClose">أكمل التسوق</button></div>`;
+        $("#okClose").onclick = closeAll;
+      };
     };
     openModal("checkoutModal");
   }
