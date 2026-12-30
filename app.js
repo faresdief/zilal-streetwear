@@ -37,7 +37,6 @@
         <div class="card-tools"><button class="mini ${w ? "on" : ""}" data-wish="${p.id}" aria-label="مفضلة" aria-pressed="${w}">${ICON_HEART}</button><button class="mini ${c ? "on" : ""}" data-cmp="${p.id}" aria-label="قارن" aria-pressed="${c}">${ICON_CMP}</button></div>
       </div>
       <div class="card-body"><span class="card-line">${p.line}</span><h3 class="card-name">${p.name}</h3>
-        <span class="card-rate"><b>★</b> ${p.rating} (${p.reviews})</span>
         <div class="price"><b>${money(p.price)}</b>${p.oldPrice ? `<s>${money(p.oldPrice)}</s>` : ""}</div>
         <button class="card-add" data-add="${p.id}">أضف للسلة</button></div></article>`;
   }
@@ -103,7 +102,7 @@
   }
   function openCmp() {
     const ps = cmp.map(byId);
-    const rows = [["السعر", p => money(p.price)], ["القسم", p => p.cat], ["التقييم", p => "★ " + p.rating], ["الألوان", p => p.colors.join("، ")], ["المقاسات", p => p.sizes.join(" / ")], ["الخامة", p => (p.specs[0] || [])[1] || "-"], ["القصة", p => (p.specs[1] || [])[1] || "-"]];
+    const rows = [["السعر", p => money(p.price)], ["القسم", p => p.cat], ["الألوان", p => p.colors.join("، ")], ["المقاسات", p => p.sizes.join(" / ")], ["الخامة", p => (p.specs[0] || [])[1] || "-"], ["القصة", p => (p.specs[1] || [])[1] || "-"]];
     $("#cmpBody").innerHTML = `<div class="cmp-table"><table><thead><tr><th></th>${ps.map(p => `<th><img src="${p.images[0]}" alt="" width="100" height="120"><br>${p.name}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td>${ps.map(p => `<td>${r[1](p)}</td>`).join("")}</tr>`).join("")}<tr><td></td>${ps.map(p => `<td><button class="btn btn-primary" style="padding:8px 16px;font-size:13px" data-add="${p.id}">أضف</button></td>`).join("")}</tr></tbody></table></div>`;
     openModal("cmpModal");
   }
@@ -114,7 +113,7 @@
     let color = p.colors[0], size = p.sizes[0], qty = 1;
     $("#productDetail").innerHTML = `<div class="pd-img"><img src="${p.images[0]}" alt="${p.name}" width="800" height="800"></div><div class="pd-body">
       <span class="card-line">${p.line}</span><h2>${p.name}</h2>
-      <div class="price"><b style="font-size:24px">${money(p.price)}</b>${p.oldPrice ? `<s>${money(p.oldPrice)}</s>` : ""}<span class="card-rate"><b>★</b> ${p.rating} (${p.reviews})</span></div>
+      <div class="price"><b style="font-size:24px">${money(p.price)}</b>${p.oldPrice ? `<s>${money(p.oldPrice)}</s>` : ""}</div>
       <p class="desc">${p.desc}</p>
       <div><span class="opt-label">اللون</span><div class="opts" id="pdColors">${p.colors.map((c, i) => `<button class="${i ? "" : "active"}" data-v="${c}">${c}</button>`).join("")}</div></div>
       <div><span class="opt-label">المقاس</span><div class="opts" id="pdSizes">${p.sizes.map((c, i) => `<button class="${i ? "" : "active"}" data-v="${c}">${c}</button>`).join("")}</div></div>
@@ -292,8 +291,6 @@
     const header = $("#header"), top = $("#toTop"); let ly = 0, tick = false;
     addEventListener("scroll", () => { if (tick) return; tick = true; requestAnimationFrame(() => { const y = scrollY; header.classList.toggle("hide", y > ly && y > 240 && !nav.classList.contains("open")); top.classList.toggle("show", y > 700); ly = y; tick = false; }); }, { passive: true });
     top.onclick = () => scrollTo({ top: 0, behavior: "smooth" });
-    /* reveal */
-    const els = $$(".reveal");
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }), { rootMargin: "0px 0px -8% 0px", threshold: .08 });
       els.forEach((el, i) => { el.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(el); });
