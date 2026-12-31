@@ -300,3 +300,28 @@
   }
   document.addEventListener("DOMContentLoaded", init);
 })();
+
+/* ===== dark-mode switch: knob travel + aria-checked stay in sync ===== */
+(() => {
+  const btn = document.getElementById('themeBtn');
+  if (!btn || window.__themeBtnSw) return;
+  window.__themeBtnSw = true;
+  const knob = btn.querySelector('.theme-sw-knob');
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let stop = 0;
+  function sync(animate) {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const was = btn.getAttribute('aria-checked') === 'true';
+    btn.setAttribute('aria-checked', dark ? 'true' : 'false');
+    if (animate && knob && !RM && was !== dark) {
+      knob.classList.remove('travelling');
+      void knob.offsetWidth;
+      knob.classList.add('travelling');
+      clearTimeout(stop);
+      stop = setTimeout(() => knob.classList.remove('travelling'), 540);
+    }
+  }
+  sync(false);
+  new MutationObserver(() => sync(true))
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
