@@ -234,7 +234,7 @@ details[open] .faq-body p{animation:fq .5s var(--ease) both}@keyframes fq{from{o
 /* ===== dark-mode switch (replaces the header theme control) ===== */
 #themeBtn.theme-sw{position:relative;display:inline-flex;align-items:center;justify-content:center;background:none}
 #themeBtn.theme-sw:hover{background:none}
-#themeBtn .theme-sw-track{position:relative;display:block;width:50px;height:26px;border-radius:999px;
+#themeBtn .theme-sw-track{position:relative;display:block;flex:none;width:40px;height:26px;border-radius:999px;
   background:var(--bg2,var(--card,rgba(128,128,128,.22)));
   border:1px solid var(--line,var(--border,rgba(128,128,128,.35)));
   transform-origin:50% 50%;transition:transform .34s cubic-bezier(.34,1.56,.64,1)}
@@ -248,7 +248,10 @@ details[open] .faq-body p{animation:fq .5s var(--ease) both}@keyframes fq{from{o
 #themeBtn .theme-sw-knob{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
   background:var(--pink);box-shadow:0 1px 3px rgba(0,0,0,.35);translate:0 0;
   transition:translate .44s cubic-bezier(.3,1.35,.5,1)}
-#themeBtn[aria-checked="true"] .theme-sw-knob{translate:26px 0}
+#themeBtn[aria-checked="true"] .theme-sw-knob{translate:16px 0}
+/* track is 40px inside the 40px icon button, so the knob travels 16px and the squash stretches inward */
+#themeBtn .theme-sw-knob{transform-origin:0% 50%}
+#themeBtn[aria-checked="true"] .theme-sw-knob{transform-origin:100% 50%}
 @keyframes themeBtnSquash{0%{scale:1 1}32%{scale:1.42 .76}66%{scale:.92 1.1}100%{scale:1 1}}
 #themeBtn .theme-sw-knob.travelling{animation:themeBtnSquash .46s cubic-bezier(.3,.8,.4,1) both}
 @media (prefers-reduced-motion: reduce){
