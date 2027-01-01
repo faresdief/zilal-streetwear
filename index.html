@@ -29,6 +29,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Space+Grotesk:wght@500;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="styles.css">
+<style>
+/* ===== motion layer (from the reel): curtain transition + scale/fade confirmation card ===== */
+@keyframes mvCurtainUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes mvCurtainOut{from{transform:translateY(0)}to{transform:translateY(-100%)}}
+#curtain{position:fixed;inset:0;z-index:120;background:#111;transform:translateY(100%);pointer-events:none;opacity:.98}
+#curtain.run{animation:mvCurtainUp .28s cubic-bezier(.4,0,.2,1) forwards}
+#curtain.out{animation:mvCurtainOut .3s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes mvCardIn{from{opacity:0;transform:scale(.94) translateY(12px)}to{opacity:1;transform:none}}
+.confirm-card{animation:mvCardIn 1s cubic-bezier(.22,.61,.36,1) both}
+@media (prefers-reduced-motion: reduce){
+  #curtain{display:none}
+  .confirm-card{animation:none !important}
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#shop">تخطي للمتجر</a>
@@ -246,5 +260,41 @@
 <script src="products.js" defer></script>
 <script src="app.js" defer></script>
 <noscript><p style="text-align:center;padding:24px">فعّل JavaScript عشان تشوف المتجر.</p></noscript>
+<div id="curtain" aria-hidden="true"></div>
+
+<script>
+/* motion layer: curtain page transition + scale/fade confirmation card */
+(function(){
+  if(window.__mvLayer) return; window.__mvLayer = true;
+  var RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var c = document.getElementById("curtain");
+  if(!c){ c = document.createElement("div"); c.id = "curtain"; c.setAttribute("aria-hidden","true"); document.body.appendChild(c); }
+  function run(cb){
+    if(RM){ if(cb) cb(); return; }
+    c.classList.remove("out"); c.classList.add("run");
+    setTimeout(function(){
+      if(cb) cb();
+      c.classList.remove("run"); c.classList.add("out");
+      setTimeout(function(){ c.classList.remove("out"); }, 340);
+    }, 290);
+  }
+  document.addEventListener("click", function(e){
+    var t = e.target.closest ? e.target.closest("#cartBtn, [data-cart], a[href='#cart'], a[href='#checkout']") : null;
+    if(!t) return;
+    e.preventDefault(); e.stopPropagation();
+    run(function(){ t.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true})); });
+  }, true);
+  var body = document.getElementById("checkoutBody");
+  if(body){
+    var mark = function(){
+      var card = body.querySelector(".success, .confirm-card");
+      if(card){ card.classList.add("confirm-card"); }
+    };
+    new MutationObserver(mark).observe(body,{childList:true,subtree:true});
+    mark();
+  }
+})();
+</script>
+
 </body>
 </html>
