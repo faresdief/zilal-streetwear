@@ -291,6 +291,7 @@
     const header = $("#header"), top = $("#toTop"); let ly = 0, tick = false;
     addEventListener("scroll", () => { if (tick) return; tick = true; requestAnimationFrame(() => { const y = scrollY; header.classList.toggle("hide", y > ly && y > 240 && !nav.classList.contains("open")); top.classList.toggle("show", y > 700); ly = y; tick = false; }); }, { passive: true });
     top.onclick = () => scrollTo({ top: 0, behavior: "smooth" });
+    const els = $$(".reveal, [data-reveal]");
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }), { rootMargin: "0px 0px -8% 0px", threshold: .08 });
       els.forEach((el, i) => { el.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(el); });
